@@ -1,9 +1,9 @@
 Name:    harfbuzz
-Version: 8.1.1
+Version: 15.2.0
 Release: 1
 Summary: Text shaping library
 License: MIT
-URL:     https://harfbuzz.github.io/
+URL:     https://github.com/sailfishos/harfbuzz
 Source0: %{name}-%{version}.tar.bz2
 BuildRequires:  pkgconfig(cairo)
 BuildRequires:  pkgconfig(freetype2)
@@ -11,6 +11,7 @@ BuildRequires:  pkgconfig(glib-2.0)
 BuildRequires:  pkgconfig(icu-uc)
 BuildRequires:  pkgconfig(graphite2)
 BuildRequires:  ragel
+BuildRequires:  meson
 
 %description
 HarfBuzz is an implementation of the OpenType Layout engine.
@@ -34,16 +35,23 @@ Harfbuzz ICU support library.
 %autosetup -n %{name}-%{version}/upstream
 
 %build
-%autogen --disable-static --with-gobject=no --with-graphite2
-%make_build
+export CFLAGS="${CFLAGS/-fexceptions/}"
+export CXXFLAGS="${CXXFLAGS/-fexceptions/}"
+%meson \
+  -Dchafa=disabled \
+  -Ddocs=disabled \
+  -Dgobject=disabled \
+  -Dgpu_demo=disabled \
+  -Dintrospection=disabled
+%meson_build
 
 %install
-%make_install
+%meson_install
 
 # Sometimes fuzzing tests can time out running under qemu on OBS
 %ifarch %{ix86} x86_64
 %check
-make check
+%meson_test
 %endif
 
 %post -p /sbin/ldconfig
@@ -53,31 +61,38 @@ make check
 %postun icu -p /sbin/ldconfig
 
 %files
-%defattr(-,root,root,-)
 %license COPYING
 %{_libdir}/libharfbuzz.so.*
 %{_libdir}/libharfbuzz-cairo.so.*
+%{_libdir}/libharfbuzz-gpu.so.*
+%{_libdir}/libharfbuzz-raster.so.*
 %{_libdir}/libharfbuzz-subset.so.*
+%{_libdir}/libharfbuzz-vector.so.*
 
 %files devel
-%defattr(-,root,root,-)
 %doc NEWS AUTHORS README.md
 %{_bindir}/hb-info
 %{_bindir}/hb-view
-%{_bindir}/hb-ot-shape-closure
+%{_bindir}/hb-raster
 %{_bindir}/hb-shape
 %{_bindir}/hb-subset
+%{_bindir}/hb-vector
 %{_includedir}/harfbuzz/
 %{_libdir}/libharfbuzz.so
 %{_libdir}/pkgconfig/harfbuzz.pc
 %{_libdir}/libharfbuzz-cairo.so
 %{_libdir}/pkgconfig/harfbuzz-cairo.pc
+%{_libdir}/libharfbuzz-gpu.so
+%{_libdir}/pkgconfig/harfbuzz-gpu.pc
 %{_libdir}/libharfbuzz-icu.so
 %{_libdir}/pkgconfig/harfbuzz-icu.pc
+%{_libdir}/libharfbuzz-raster.so
+%{_libdir}/pkgconfig/harfbuzz-raster.pc
 %{_libdir}/libharfbuzz-subset.so
 %{_libdir}/pkgconfig/harfbuzz-subset.pc
+%{_libdir}/libharfbuzz-vector.so
+%{_libdir}/pkgconfig/harfbuzz-vector.pc
 %{_libdir}/cmake/harfbuzz/harfbuzz-config.cmake
 
 %files icu
-%defattr(-,root,root,-)
 %{_libdir}/libharfbuzz-icu.so.*
